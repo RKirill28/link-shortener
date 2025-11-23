@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 from src.models import Base
 
 # WARN:if remove this imports then all crashed and tables will not create
-from src.models.author import Author
+from src.models.author import Author 
 from src.models.link import Link
 
 
