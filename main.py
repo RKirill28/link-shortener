@@ -12,9 +12,10 @@ async def lifespan(app: FastAPI):
     create_all()
     yield
 
+
 app = FastAPI(lifespan=lifespan)
 app.include_router(router)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     uvicorn.run(app)

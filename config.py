@@ -6,6 +6,7 @@ class DBConfig(BaseSettings):
     # echo: bool
     # echo_pool: bool
 
+
 class Settings(BaseSettings):
     db_config: DBConfig
 
@@ -18,4 +19,4 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings() # type: ignore
+settings = Settings()  # type: ignore

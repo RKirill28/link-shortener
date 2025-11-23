@@ -13,9 +13,7 @@ class BaseRepository[T: Base, P: BaseModel]:
 
     @classmethod
     async def create(cls, session: AsyncSession, scheme: P) -> T:
-        new = cls.model(
-            **scheme.model_dump()
-        )
+        new = cls.model(**scheme.model_dump())
         session.add(new)
         await session.flush()
         return new
@@ -34,7 +32,3 @@ class BaseRepository[T: Base, P: BaseModel]:
         obj = await session.get(cls.model, id)
         if obj:
             await session.delete(obj)
-
-
-
-

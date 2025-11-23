@@ -8,11 +8,13 @@ class LinkCreateScheme(BaseModel):
     shorted: str
     author_id: int
 
+
 class LinkReadScheme(BaseModel):
     id: int
     original: str
     shorted: str
     author_id: int
+
 
 class LinkReadWithAuthorsScehem(LinkReadScheme):
     author: AuthorReadScheme
