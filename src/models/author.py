@@ -3,6 +3,8 @@ from .base import Base
 from sqlalchemy.orm import Mapped, relationship, mapped_column
 
 
+
+
 class Author(Base):
     __tablename__ = 'authors'
 
