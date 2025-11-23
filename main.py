@@ -1,25 +1,19 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from sqlmodel import engine_from_config
 
-from db.worker import create_all
+from src.db.worker import create_all
 from src.routers.shorter import router
 
 import uvicorn
 
-#
-# @asynccontextmanager
-# async def lifespan(app: FastAPI):
-#
-#     yield
-#
 
-app = FastAPI()
-app.include_router(router)
-
-app.on_event('startup')
-def on_startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     create_all()
+    yield
+
+app = FastAPI(lifespan=lifespan)
+app.include_router(router)
 
 
 if __name__ == '__main__':

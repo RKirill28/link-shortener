@@ -1,20 +1,36 @@
-from typing import Annotated
+from typing import Annotated, AsyncGenerator
 from fastapi import Depends
-from sqlmodel import SQLModel, Session, create_engine
+
+from sqlalchemy import create_engine
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+
+from src.models import Base
 
 
 sqlite_file_name = "database.db"
-sqlite_url = f"sqlite:///{sqlite_file_name}"
+async_sqlite_url = f"sqlite+aiosqlite:///{sqlite_file_name}"
+sync_sqlite_url = f"sqlite:///{sqlite_file_name}"
 
-engine = create_engine(sqlite_url)
+async_engine = create_async_engine(async_sqlite_url, echo=True)
+sync_engine = create_engine(sync_sqlite_url, echo=True)
+
+AsyncSessionMaker = async_sessionmaker(async_engine, expire_on_commit=False, autoflush=False)
 
 def create_all():
-    SQLModel.metadata.create_all(engine)
+    # with sync_engine.begin() as _: # autocommited if no errors
+    Base.metadata.create_all(bind=sync_engine)
 
-def get_session():
-    with Session(engine) as session:
-        yield session
+async def get_session() -> AsyncGenerator[AsyncSession, None]:
+    async with AsyncSessionMaker() as session:
+        try:
+            yield session
+        except:
+            await session.rollback()
+            raise
+        else:
+            await session.commit()
 
 
-SessionDep = Annotated[Session, Depends(get_session)]
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
 

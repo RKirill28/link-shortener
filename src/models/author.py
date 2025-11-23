@@ -1,8 +1,10 @@
-from sqlmodel import SQLModel, Field, Relationship
+from .base import Base
 
-from models.link import Link
+from sqlalchemy.orm import Mapped, relationship, mapped_column
 
 
-class Author(SQLModel, table=True):
-    id: int = Field(primary_key=True)
-    links: list['Link'] = Relationship(back_populates='author')
+class Author(Base):
+    __tablename__ = 'authors'
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    links: Mapped[list['Link']] = relationship(back_populates='author', cascade='all, delete-orphan')

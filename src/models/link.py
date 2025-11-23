@@ -1,12 +1,16 @@
-from sqlmodel import ForeignKey, Relationship, SQLModel, Field, table
+from .base import Base
 
-from models.author import Author
+from sqlalchemy.orm import Mapped, relationship, mapped_column
 
 
-class Link(SQLModel, table=True):
-    id: int = Field(primary_key=True)
-    original: str
-    shorted: str
 
-    author_id: int = Field(foreign_key='author.id')
-    author: Author = Relationship(back_populates='links')
+class Link(Base):
+    __tablename__ = 'links'
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    original: Mapped[str]
+    shorted: Mapped[str]
+
+    author_id: Mapped[int] = mapped_column(foreign_key='author.id')
+    author: Mapped['Author'] = relationship(back_populates='links')
+
