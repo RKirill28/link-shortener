@@ -4,8 +4,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
-from models.base import Base
-from models.link import Link
+from src.models.base import Base
 
 
 class BaseRepository[T: Base, P: BaseModel]:
