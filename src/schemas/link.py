@@ -1,20 +1,21 @@
 from pydantic import BaseModel
 
-from schemas.author import AuthorReadScheme
-
 
 class LinkCreateScheme(BaseModel):
-    original: str
-    shorted: str
+    original: str = "https://example.com/"
     author_id: int
 
 
-class LinkReadScheme(BaseModel):
+class LinkReadScheme(LinkCreateScheme):
     id: int
-    original: str
-    shorted: str
-    author_id: int
 
 
-class LinkReadWithAuthorsScehem(LinkReadScheme):
-    author: AuthorReadScheme
+class LinkUpdateScheme(BaseModel):
+    id: int
+    code: str
+
+
+class ShortLinkResponse(BaseModel):
+    short_link: str
+    code: str
+    host: str

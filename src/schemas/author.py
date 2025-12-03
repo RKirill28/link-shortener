@@ -1,7 +1,6 @@
 from pydantic import BaseModel
 
-from schemas.link import LinkReadScheme
 
-
-class AuthorReadScheme(BaseModel):
-    links: list[LinkReadScheme]
+class CreateAuthor(BaseModel):
+    username: str
+    password: str
