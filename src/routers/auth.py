@@ -31,12 +31,14 @@ def get_user(
 
     try:
         verified = JWTToken.verify_token(access_token)
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(401, "Token expired!")    
     except jwt.InvalidTokenError:
         raise HTTPException(401, "Unauthorized!")
 
     sub = verified.get("sub")
     if not sub:
-        raise HTTPException(401, "Unauthorized!")
+        raise HTTPException(401, "No token.")
 
     return sub
 
@@ -84,5 +86,5 @@ async def login(login_scheme: LoginAuthor, session: SessionDep) -> LoginAuthorRe
     return LoginAuthorResponse(id=user.id, username=user.username)
 
 @router.post('/tokens')
-async def refresh_tokens(session: SessionDep):
+async def refresh_tokens(user_id: int, session: SessionDep):
     pass
