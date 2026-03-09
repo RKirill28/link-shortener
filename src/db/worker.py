@@ -1,5 +1,4 @@
-from typing import Annotated, AsyncGenerator
-from fastapi import Depends
+from typing import AsyncGenerator
 
 from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
@@ -7,8 +6,6 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 from src.models import Base
 
 # WARN:if remove this imports then all crashed and tables will not create
-from src.models.author import Author
-from src.models.link import Link
 
 
 sqlite_file_name = "database.db"
@@ -32,11 +29,7 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionMaker() as session:
         try:
             yield session
+            await session.commit()
         except:
             await session.rollback()
             raise
-        else:
-            await session.commit()
-
-
-SessionDep = Annotated[AsyncSession, Depends(get_session)]

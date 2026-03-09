@@ -1,20 +1,25 @@
-from datetime import datetime, timezone, timedelta
-import hashlib
-from typing import Annotated
+import uuid
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
-import jwt
+from fastapi import APIRouter, Cookie, HTTPException, Response
 
-from src.services.token_service import AccessTokenPayload, JWTToken
+from src.services.token_service import JWTToken
 from src.schemas.auth import (
     CreateAuthor,
     LoginAuthor,
-    LoginAuthorResponse,
+    UpdateAuthor,
 )
-from src.db.worker import SessionDep
+from src.routers.deps import AuthorRepoDap
 from src.db.repos.author import AuthorRepository
 
-from config import settings
+from src.use_cases.auth import (
+    AuthenticateUserUseCase,
+    InvalidCredentials,
+    NoRefreshToken,
+    RefreshTokenHasExpired,
+    RefreshTokenUseCase,
+    RegisterUserUseCase,
+    UsernameIsAlreadyTaken,
+)
 
 
 router = APIRouter(prefix="/auth", tags=["Authorization"])
@@ -23,68 +28,77 @@ router = APIRouter(prefix="/auth", tags=["Authorization"])
 # TODO: service login.py and use login() func for reg and login
 
 
-def get_user(
-    access_token: str | None = Cookie(default=None, alias="access"),
-) -> str:
-    if access_token is None:
-        raise HTTPException(401, "Unauthorized!")
-
-    try:
-        verified = JWTToken.verify_token(access_token)
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(401, "Token expired!")    
-    except jwt.InvalidTokenError:
-        raise HTTPException(401, "Unauthorized!")
-
-    sub = verified.get("sub")
-    if not sub:
-        raise HTTPException(401, "No token.")
-
-    return sub
-
-
-def get_user_id(sub: Annotated[str, Depends(get_user)]):
-    return sub
-
-
-@router.post("/reg")
-async def registration(
-    response: Response, reg_scheme: CreateAuthor, session: SessionDep
+async def authorizate_user(
+    response: Response, author_id: int, author_repo: AuthorRepository
 ):
-    reg_scheme.password = hashlib.md5(
-        (reg_scheme.password + settings.hash_salt).encode()
-    ).hexdigest()
-    new = await AuthorRepository.create(session, reg_scheme)
-    await session.commit()
-
-    tokens = JWTToken.get_tokens(str(new.id))
+    tokens = JWTToken.get_tokens(str(author_id))
+    update_author = UpdateAuthor(
+        id=author_id,
+        refresh_token=tokens.refresh_token.token,
+        expires_token=tokens.refresh_token.expires,
+    )
+    await author_repo.update(update_author)
 
     response.set_cookie(
         "access", tokens.access_token.token, tokens.access_token.max_age, httponly=True
     )
-    # TODO: завершить работу с refresh token
-    # response.set_cookie(
-    #     "refresh",
-    #     refresh_token.token,
-    #     refresh_token.max_age,
-    #     path="/auth/refresh",
-    #     httponly=True,
-    # )
+    response.set_cookie(
+        "refresh",
+        str(tokens.refresh_token.token),
+        tokens.refresh_token.max_age,
+        httponly=True,
+    )
+
+
+@router.post("/reg")
+async def registration(
+    response: Response, author_repo: AuthorRepoDap, create_author: CreateAuthor
+):
+    try:
+        new = await RegisterUserUseCase(author_repo=author_repo).execute(
+            create_author.username, create_author.password
+        )
+    except UsernameIsAlreadyTaken:
+        raise HTTPException(409, "The username is already taken!")
+
+    await authorizate_user(response, new, author_repo)
 
     return {"message": "ok"}
 
 
 @router.post("/login")
-async def login(login_scheme: LoginAuthor, session: SessionDep) -> LoginAuthorResponse:
-    login_scheme.password = hashlib.md5(
-        (login_scheme.password + settings.hash_salt).encode()
-    ).hexdigest()
-    user = await AuthorRepository.get_by_username(login_scheme.username, session)
-    if not user.password == login_scheme.password:
+async def login(
+    response: Response, login_scheme: LoginAuthor, author_repo: AuthorRepoDap
+) -> dict[str, str]:
+    try:
+        auth_user = await AuthenticateUserUseCase(author_repo).execute(
+            login_scheme.username, login_scheme.password
+        )
+    except InvalidCredentials:
         raise HTTPException(401, "Invalid username or password.")
 
-    return LoginAuthorResponse(id=user.id, username=user.username)
+    # Авторизация - выдача прав для аутентифицированного пользовтаеля
+    await authorizate_user(response, auth_user, author_repo)
 
-@router.post('/tokens')
-async def refresh_tokens(user_id: int, session: SessionDep):
-    pass
+    return {"message": "ok"}
+
+
+@router.post("/tokens")
+async def refresh_tokens(
+    response: Response,
+    author_repo: AuthorRepoDap,
+    refresh_token: uuid.UUID | None = Cookie(None, alias="refresh"),
+):
+    if not refresh_token:
+        raise HTTPException(401, "No refresh token")
+
+    use_case = RefreshTokenUseCase(author_repo)
+    try:
+        if author_id := await use_case.execute(refresh_token) is not None:
+            await authorizate_user(response, author_id, author_repo)
+    except NoRefreshToken:
+        raise HTTPException(401, "No refresh token.")
+    except RefreshTokenHasExpired:
+        raise HTTPException(401, "Refresh token has expired.")
+
+    return {"message": "ok"}

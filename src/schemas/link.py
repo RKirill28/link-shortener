@@ -3,11 +3,14 @@ from pydantic import BaseModel
 
 class LinkCreateScheme(BaseModel):
     original: str = "https://example.com/"
+    code: str = ""
     author_id: int
 
 
-class LinkReadScheme(LinkCreateScheme):
+class LinkReadScheme(BaseModel):
     id: int
+    original: str
+    code: str
 
 
 class LinkUpdateScheme(BaseModel):

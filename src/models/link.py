@@ -8,7 +8,7 @@ class Link(Base):
     __tablename__ = "links"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    code: Mapped[str | None] = mapped_column(default=None, index=True)
+    code: Mapped[str] = mapped_column(index=True)
     original: Mapped[str]
 
     author_id: Mapped[int] = mapped_column(ForeignKey("authors.id"))

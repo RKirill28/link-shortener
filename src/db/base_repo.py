@@ -10,24 +10,23 @@ from src.models.base import Base
 class BaseRepository[T: Base, P: BaseModel]:
     model: Type[T]
 
-    @classmethod
-    async def create(cls, session: AsyncSession, scheme: P) -> T:
-        new = cls.model(**scheme.model_dump())
-        session.add(new)
-        await session.flush()
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+    async def create(self, scheme: P) -> T:
+        new = self.model(**scheme.model_dump())
+        self.session.add(new)
+        await self.session.flush()
         return new
 
-    @classmethod
-    async def get_by_id(cls, session: AsyncSession, id: int) -> T | None:
-        return await session.get(cls.model, id)
+    async def get_by_id(self, id: int) -> T | None:
+        return await self.session.get(self.model, id)
 
-    @classmethod
-    async def get_all(cls, session: AsyncSession) -> Sequence[T]:
-        res = await session.execute(select(cls.model))
+    async def get_all(self) -> Sequence[T]:
+        res = await self.session.execute(select(self.model))
         return res.scalars().all()
 
-    @classmethod
-    async def remove(cls, session: AsyncSession, id: int) -> None:
-        obj = await session.get(cls.model, id)
+    async def remove(self, id: int) -> None:
+        obj = await self.session.get(self.model, id)
         if obj:
-            await session.delete(obj)
+            await self.session.delete(obj)
